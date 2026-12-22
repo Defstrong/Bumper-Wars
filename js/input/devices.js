@@ -1,0 +1,90 @@
+import { VIEW } from './view.js';
+
+// Сырые устройства. Геймпад различаем по gamepad.index: он не меняется, когда отключается соседний.
+
+const PREVENT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash', 'Tab', 'Quote']);
+const REPEAT_FIRST = 0.35, REPEAT = 0.12;
+
+export function createInput(canvas) {
+  const keys = new Set(), pressed = new Set();
+  const mouse = { x: VIEW.w / 2, y: VIEW.h / 2, down: false, clicked: false, moved: false };
+  let pads = [], prev = {}, padPressed = {};
+  const repeat = {};
+  const input = { keys, mouse, blurred: false };
+
+  window.addEventListener('keydown', e => {
+    if (!keys.has(e.code)) pressed.add(e.code);
+    keys.add(e.code);
+    if (PREVENT.has(e.code)) e.preventDefault();
+  });
+  window.addEventListener('keyup', e => keys.delete(e.code));
+  const lost = () => { keys.clear(); mouse.down = false; input.blurred = true; };
+  window.addEventListener('blur', lost);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) lost(); });
+  window.addEventListener('mousemove', e => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - r.left) / r.width) * VIEW.w;
+    mouse.y = ((e.clientY - r.top) / r.height) * VIEW.h;
+    mouse.moved = true;
+  });
+  canvas.addEventListener('mousedown', e => { if (e.button === 0) { mouse.down = true; mouse.clicked = true; } });
+  window.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  input.poll = () => {
+    const raw = navigator.getGamepads ? [...navigator.getGamepads()] : [];
+    pads = raw.filter(p => p && p.connected);
+    padPressed = {};
+    for (const p of pads) {
+      const was = prev[p.index];
+      // только что появившийся геймпад не должен «нажать» уже зажатую кнопку дважды
+      padPressed[p.index] = p.buttons.map((b, i) => b.pressed && !(was && was[i]));
+      prev[p.index] = p.buttons.map(b => b.pressed);
+    }
+    for (const i in prev) if (!pads.some(p => p.index === +i)) delete prev[i];
+  };
+  input.endFrame = () => { pressed.clear(); mouse.clicked = false; mouse.moved = false; input.blurred = false; };
+
+  input.pads = () => pads;
+  input.pad = index => pads.find(p => p.index === index) || null;
+  input.hit = (...codes) => codes.some(c => pressed.has(c));
+  input.padHit = (index, btn) => !!(padPressed[index] && padPressed[index][btn]);
+  input.anyPadHit = btn => pads.some(p => input.padHit(p.index, btn));
+  input.padAny = index => !!(padPressed[index] && padPressed[index].some(Boolean));
+
+  /** Направление с автоповтором: крестовина или левый стик */
+  input.padDir = (index, dt) => {
+    const p = input.pad(index), none = { x: 0, y: 0 };
+    if (!p) return none;
+    const b = i => (p.buttons[i] && p.buttons[i].pressed ? 1 : 0), ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+    let x = b(15) - b(14), y = b(13) - b(12);
+    if (!x && !y) { if (Math.abs(ax) > 0.6 && Math.abs(ax) > Math.abs(ay)) x = Math.sign(ax); else if (Math.abs(ay) > 0.6) y = Math.sign(ay); }
+    const key = `${x},${y}`, r = repeat[index] || (repeat[index] = { key: '0,0', t: 0 });
+    if (key !== r.key) { r.key = key; r.t = REPEAT_FIRST; return x || y ? { x, y } : none; }
+    if (!x && !y) return none;
+    r.t -= dt;
+    if (r.t > 0) return none;
+    r.t = REPEAT;
+    return { x, y };
+  };
+
+  /** Общие действия меню со всех устройств сразу */
+  input.menu = dt => {
+    let x = (input.hit('ArrowRight', 'KeyD') ? 1 : 0) - (input.hit('ArrowLeft', 'KeyA') ? 1 : 0);
+    let y = (input.hit('ArrowDown', 'KeyS') ? 1 : 0) - (input.hit('ArrowUp', 'KeyW') ? 1 : 0);
+    for (const p of pads) { const d = input.padDir(p.index, dt); x = x || d.x; y = y || d.y; }
+    return {
+      x, y,
+      ok: input.hit('Enter', 'NumpadEnter', 'Space') || input.anyPadHit(0) || input.anyPadHit(9),
+      back: input.hit('Escape', 'Backspace') || input.anyPadHit(1),
+      mouse,
+    };
+  };
+
+  input.rumble = (device, strength, ms) => {
+    if (!device.startsWith('pad')) return;
+    const p = input.pad(+device.slice(3)), v = p && p.vibrationActuator;
+    if (v && v.playEffect) v.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {});
+  };
+  return input;
+}

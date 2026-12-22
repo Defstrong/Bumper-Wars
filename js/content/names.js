@@ -1,0 +1,1 @@
+export const BOT_NAMES = ['RUSTY', 'VOLT', 'DIESEL', 'KRONA', 'BANDIT', 'TURBO', 'GIZMO', 'SHTORM', 'BUBEN', 'PIXEL', 'KARDAN', 'ZIPPO'];

@@ -4,21 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Car Royale</title>
+  <meta name="description" content="Pixel battle royale on wheels for 1-4 players on one screen">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%230d0b14' d='M0 1h8v6H0z'/><path fill='%23d8433b' d='M1 2h6v4H1z'/><path fill='%2325344d' d='M4 2h1v4H4z'/><path fill='%23f7d34a' d='M2 3h1v2H2zM3 4h4v1H3z'/></svg>">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <canvas id="game" width="480" height="270"></canvas>
-  <!-- обычные скрипты, не ES-модули: модули не грузятся по file:// -->
-  <script src="js/util.js"></script>
-  <script src="js/sprites.js"></script>
-  <script src="js/input.js"></script>
-  <script src="js/effects.js"></script>
-  <script src="js/camera.js"></script>
-  <script src="js/arena.js"></script>
-  <script src="js/weapons.js"></script>
-  <script src="js/car.js"></script>
-  <script src="js/bot.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/main.js"></script>
+  <noscript>Car Royale needs JavaScript.</noscript>
+  <script>
+    // модули не грузятся по file:// — без подсказки был бы просто чёрный экран
+    if (location.protocol === 'file:') document.body.innerHTML = '<p style="color:#eee;font:16px sans-serif;text-align:center">Запусти <b>run.command</b>: игре нужен локальный сервер.<br>Start <b>run.command</b>: the game needs a local server.</p>';
+  </script>
+  <script type="module" src="js/app/main.js"></script>
 </body>
 </html>
