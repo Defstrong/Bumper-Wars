@@ -1,0 +1,8 @@
+services:
+  game:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      # Адрес компьютера в Wi-Fi для QR-кода: из контейнера его не узнать. Подставляют run.command и run.bat.
+      PublicUrl: ${PUBLIC_URL:-}

@@ -1,0 +1,8 @@
+*
+!index.html
+!pad.html
+!css
+!js
+!server
+server/bin
+server/obj

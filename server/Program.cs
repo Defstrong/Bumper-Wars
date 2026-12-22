@@ -10,7 +10,8 @@ if (string.IsNullOrEmpty(builder.Configuration["urls"])) builder.WebHost.UseUrls
 
 var app = builder.Build();
 var root = app.Configuration["GameRoot"] ?? FindGameRoot();
-var publicUrl = app.Configuration["PublicUrl"]?.TrimEnd('/');
+var publicUrl = app.Configuration["PublicUrl"] is { Length: > 0 } url ? url.TrimEnd('/') : null;
+var inContainer = app.Configuration.GetValue<bool>("DOTNET_RUNNING_IN_CONTAINER");
 var allowedOrigins = app.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [];
 
 app.UseWebSockets();
@@ -47,7 +48,8 @@ app.Map("/ws", async (HttpContext context, Rooms rooms, IHostApplicationLifetime
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     var port = new Uri(app.Urls.First()).Port;
-    app.Logger.LogInformation("Игра: http://localhost:{Port}  Для телефонов в этой сети: http://{Address}:{Port}", port, LanAddress(), port);
+    var phones = publicUrl ?? (inContainer ? "http://<адрес компьютера в Wi-Fi>:8080" : $"http://{LanAddress()}:{port}");
+    app.Logger.LogInformation("Игра: http://localhost:{Port}  Для телефонов в этой сети: {Phones}", port, phones);
 });
 app.Run();
 
@@ -83,12 +85,14 @@ bool OriginAllowed(HttpRequest request)
     return allowedOrigins.Contains(origin) || (Uri.TryCreate(origin, UriKind.Absolute, out var uri) && uri.Authority == request.Host.Value);
 }
 
-string JoinBase(HttpContext context)
+string? JoinBase(HttpContext context)
 {
     if (publicUrl is not null) return publicUrl;
     var host = context.Request.Host;
     // localhost на телефоне — это сам телефон, ему нужен адрес компьютера в сети.
     var local = host.Host is "localhost" or "127.0.0.1";
+    // В контейнере виден только его внутренний адрес: лучше без QR, чем QR в никуда.
+    if (local && inContainer) return null;
     return $"{context.Request.Scheme}://{(local ? $"{LanAddress()}:{host.Port ?? 80}" : host.Value)}";
 }
 

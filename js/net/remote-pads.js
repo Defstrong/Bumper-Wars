@@ -68,6 +68,7 @@ export function createRemotePads(on) {
       const r = await fetch(new URL('api/info', base));
       if (!r.ok) return;
       remote.joinBase = (await r.json()).joinBase;
+      if (!remote.joinBase) return;
       connect(base);
       setInterval(() => { if (ws.readyState === WebSocket.OPEN) ws.send(''); }, PING);
     } catch { /* сервера нет */ }
