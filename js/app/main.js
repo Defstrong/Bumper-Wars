@@ -103,4 +103,4 @@ startLoop({
   },
 });
 
-window.carRoyale = app; // для отладки из консоли и проверок
+window.bumperWars = app; // для отладки из консоли и проверок

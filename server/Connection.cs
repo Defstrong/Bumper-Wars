@@ -2,7 +2,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Threading.Channels;
 
-namespace CarRoyale.Server;
+namespace BumperWars.Server;
 
 public sealed record Limits(int MaxMessageBytes, int MaxMessagesPerSecond);
 

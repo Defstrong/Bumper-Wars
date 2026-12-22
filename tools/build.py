@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Собирает dist/car-royale-<версия>.zip для itch.io: python3 tools/build.py 1.0.0"""
+"""Собирает dist/bumper-wars-<версия>.zip для itch.io: python3 tools/build.py 1.0.0"""
 import os
 import re
 import subprocess
@@ -29,7 +29,7 @@ def main() -> int:
     if bad:
         print('Импорты не совпадают с файлами:', *bad, sep='\n  ')
         return 1
-    out = ROOT / 'dist' / f'car-royale-{version}.zip'
+    out = ROOT / 'dist' / f'bumper-wars-{version}.zip'
     out.parent.mkdir(exist_ok=True)
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
         for f in files:

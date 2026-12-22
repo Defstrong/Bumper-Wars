@@ -51,7 +51,7 @@ export function titleScreen(app) {
     draw(ctx) {
       demo.draw(ctx);
       dim(ctx, 0.5);
-      drawText(ctx, 'CAR ROYALE', VIEW_W / 2, 48, PAL.yellow, { scale: 7, align: 'center', shadow: PAL.darkRed });
+      drawText(ctx, 'BUMPER WARS', VIEW_W / 2, 52, PAL.yellow, { scale: 6, align: 'center', shadow: PAL.darkRed });
       drawText(ctx, t('tagline'), VIEW_W / 2, 108, PAL.white, { align: 'center', shadow: PAL.ink });
       list.draw(ctx);
       drawText(ctx, t('tip_' + tip), VIEW_W / 2, VIEW_H - 16, PAL.silver, { align: 'center', shadow: PAL.ink });

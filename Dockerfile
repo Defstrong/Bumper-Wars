@@ -11,4 +11,4 @@ COPY css/ css/
 COPY js/ js/
 USER $APP_UID
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "CarRoyale.Server.dll"]
+ENTRYPOINT ["dotnet", "BumperWars.Server.dll"]

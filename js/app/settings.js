@@ -1,6 +1,6 @@
 import { LANGS } from '../ui/i18n/index.js';
 
-const KEY = 'car-royale:settings';
+const KEY = 'bumper-wars:settings';
 const DEFAULTS = {
   lang: (navigator.language || 'en').startsWith('ru') ? 'ru' : 'en',
   sfx: 7, music: 5, shake: true, flashes: true, rumble: true,

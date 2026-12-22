@@ -16,7 +16,7 @@ Pixel battle royale on wheels for 1-8 players on one screen.
 ## Description (EN)
 Grab a car, grab a gun, be the last one driving.
 
-**Car Royale** is a top-down arena battle for up to 12 cars: 1-8 players on one screen, the rest are bots. Drive apart and the screen splits, meet again and it merges.
+**Bumper Wars** is a top-down arena battle for up to 12 cars: 1-8 players on one screen, the rest are bots. Drive apart and the screen splits, meet again and it merges.
 
 - **4 cars** with their own armor, speed, weight and perk
 - **4 arenas, each with its own rule:** a port where water replaces walls, a lake whose ice breaks under you, a highway with speeding trucks, a factory with conveyors
@@ -44,7 +44,7 @@ Gamepad not detected? Press any button on it after the game has loaded.
 ## Описание (RU)
 Садись в машину, хватай пушку, останься последним.
 
-**Car Royale** — битва на арене с видом сверху, до 12 машин: 1–8 игроков на одном экране, остальные — боты. Разъехались — экран делится, съехались — снова общий.
+**Bumper Wars** — битва на арене с видом сверху, до 12 машин: 1–8 игроков на одном экране, остальные — боты. Разъехались — экран делится, съехались — снова общий.
 
 - **4 машины** со своей бронёй, скоростью, массой и особенностью
 - **4 карты, у каждой своё правило:** порт с водой вместо стен, озеро с ломающимся льдом, шоссе с грузовиками, завод с конвейерами

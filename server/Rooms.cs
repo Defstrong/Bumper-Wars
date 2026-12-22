@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
-namespace CarRoyale.Server;
+namespace BumperWars.Server;
 
 /// <summary>
 /// Комната пересылает сообщения и не знает их смысла: правила игры живут в браузере хоста.

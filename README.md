@@ -1,8 +1,8 @@
-# Car Royale
+# Bumper Wars
 
 Пиксельная королевская битва на машинах: до 8 игроков на одном экране и боты, всего до 12 машин. HTML5 Canvas и чистый JavaScript, без сборки и библиотек. Сервер комнат на ASP.NET Core нужен только для телефонов-джойстиков.
 
-Текущая версия: **1.0.0-rc4**. Что менялось — в [истории версий](CHANGELOG.md).
+Текущая версия: **1.0.0-rc5**. Что менялось — в [истории версий](CHANGELOG.md).
 
 ## Запуск
 
@@ -63,4 +63,4 @@
 
 ## Сборка
 
-`python3 tools/build.py 1.0.0` создаёт `dist/car-royale-1.0.0.zip`. Как заполнить страницу на itch.io — в [docs/itch.md](docs/itch.md).
+`python3 tools/build.py 1.0.0` создаёт `dist/bumper-wars-1.0.0.zip`. Как заполнить страницу на itch.io — в [docs/itch.md](docs/itch.md).
