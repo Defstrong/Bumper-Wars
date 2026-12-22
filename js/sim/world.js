@@ -1,4 +1,4 @@
-import { ARENA_SIZES, COUNTDOWN } from '../content/balance.js';
+import { ARENA_SIZES, COUNTDOWN, SHARED_ARENA_MAX } from '../content/balance.js';
 import { cratesFor } from '../content/crates.js';
 import { updateAirdrop } from './airdrop.js';
 import { makeSpawns } from './arena.js';
@@ -23,10 +23,12 @@ import { createZone, updateZone } from './zone.js';
  */
 
 /**
- * @param {{map: object, slots: Slot[], seed: number, botLevel?: string, drones?: boolean, countdown?: boolean}} cfg
+ * @param {{map: object, slots: Slot[], seed: number, botLevel?: string, drones?: boolean, countdown?: boolean, sharedView?: boolean}} cfg
+ * sharedView — несколько людей смотрят в один экран
  */
-export function createWorld({ map, slots, seed, botLevel = 'normal', drones = true, countdown = true }) {
-  const size = ARENA_SIZES.find(s => slots.length <= s.max) || ARENA_SIZES[ARENA_SIZES.length - 1];
+export function createWorld({ map, slots, seed, botLevel = 'normal', drones = true, countdown = true, sharedView = false }) {
+  const fit = sharedView ? Math.min(slots.length, SHARED_ARENA_MAX) : slots.length;
+  const size = ARENA_SIZES.find(s => fit <= s.max) || ARENA_SIZES[ARENA_SIZES.length - 1];
   const world = {
     map, seed, rng: createRng(seed), w: size.w, h: size.h,
     phase: countdown ? 'countdown' : 'play', // countdown | play | over

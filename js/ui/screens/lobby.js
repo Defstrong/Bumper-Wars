@@ -8,7 +8,7 @@ import { t } from '../i18n/index.js';
 import { blink, panel, title } from '../widgets.js';
 
 const MAX = 4, W = 110, H = 172, Y = 46;
-const STATS = [['st_hp', m => (m.hp - 320) / 90], ['st_speed', m => (m.speed - 0.7) / 0.5], ['st_turn', m => (m.turn - 0.6) / 0.65], ['st_mass', m => (m.mass - 0.4) / 1.1]];
+const STATS = [['st_hp', m => (m.hp - 380) / 65], ['st_speed', m => (m.speed - 0.7) / 0.5], ['st_turn', m => (m.turn - 0.6) / 0.65], ['st_mass', m => (m.mass - 0.4) / 1.1]];
 
 export const deviceName = d => (d.startsWith('pad') ? t('dev_pad', { n: +d.slice(3) + 1 }) : t('dev_' + d));
 

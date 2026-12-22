@@ -52,8 +52,8 @@ export function matchScreen(app) {
     items: [...settingsItems(app), { label: () => t('back'), ok: () => { view = 'main'; } }],
   });
   const endList = createList({
-    x: VIEW_W / 2 - 160, y: VIEW_H - 24, w: 320, rowH: 18, sound: audio.ui,
-    items: [{ label: () => t('rematch'), ok: () => app.startMatch() }],
+    x: VIEW_W / 2 - 100, y: VIEW_H - 30, w: 200, rowH: 15, sound: audio.ui,
+    items: [{ label: () => t('rematch'), ok: () => app.startMatch() }, { label: () => t('to_menu'), ok: quit }],
   });
 
   function watchPads() {
@@ -127,8 +127,8 @@ export function matchScreen(app) {
     },
     draw(ctx) {
       scene.draw(ctx);
-      hud.draw(ctx, session.round);
       if (session.world.phase === 'over' && overT > 1) drawResults(ctx, session, overT, endList);
+      else hud.draw(ctx, session.round);
       if (paused) drawPause(ctx);
     },
     wantsCursor: () => paused || (session.champion >= 0 && overT > 1),
@@ -172,5 +172,5 @@ function drawResults(ctx, session, time, endList) {
     drawText(ctx, Math.round(r.damage), x + W - 12, ry, PAL.white, { align: 'right' });
   });
   if (!final) drawText(ctx, t('next_round', { n: Math.max(0, Math.ceil(RESULT_TIME - time)) }), VIEW_W / 2, VIEW_H - 14, PAL.silver, { align: 'center' });
-  else if (time > 1.5) { endList.draw(ctx); drawText(ctx, `Esc / ○ - ${t('to_menu')}`, VIEW_W - 8, VIEW_H - 32, PAL.grey, { align: 'right' }); }
+  else if (time > 1.5) endList.draw(ctx);
 }

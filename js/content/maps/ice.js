@@ -6,7 +6,7 @@ import { CARS } from '../cars.js';
 // Ледяное озеро: сцепления почти нет, лёд трескается от веса и взрывов и проваливается.
 
 export const ICE_CELL = 32;
-const HP = 100, WEIGHT = 10;
+const HP = 100, WEIGHT = 7;
 
 const cellIndex = (st, x, y) => {
   const cx = Math.floor(x / ICE_CELL), cy = Math.floor(y / ICE_CELL);
@@ -52,7 +52,7 @@ export default {
     const st = world.mapState;
     for (let i = 0; i < st.ice.length; i++) {
       const cx = (i % st.cols + 0.5) * ICE_CELL, cy = (Math.floor(i / st.cols) + 0.5) * ICE_CELL;
-      if (dist2(x, y, cx, cy) < (r + 8) ** 2) hurt(world, i, 45);
+      if (dist2(x, y, cx, cy) < (r + 8) ** 2) hurt(world, i, 32);
     }
   },
   isVoid(world, x, y) {

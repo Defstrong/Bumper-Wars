@@ -2,7 +2,8 @@ import { clamp } from '../sim/math.js';
 
 export const VIEW_W = 480, VIEW_H = 270;
 
-const MIN_ZOOM = 0.5; // дальше машины превращаются в точки — лучше стрелка у края экрана
+// При таком зуме арена общего экрана (sharedView) помещается целиком, поэтому никто не теряется за краем
+const MIN_ZOOM = 0.36;
 
 export function createCamera(world) {
   const cam = { x: world.w / 2, y: world.h / 2, zoom: 1, shake: 0, ox: 0, oy: 0 };

@@ -36,7 +36,7 @@ export function createHud(scene, { aimOf }) {
       if (!c.alive) continue;
       const s = cam.toScreen(c.x, c.y), x = Math.round(s.x);
       if (s.x > -14 && s.x < VIEW_W + 14 && s.y > -14 && s.y < VIEW_H + 14) {
-        const y = Math.round(s.y - 17 * cam.zoom) - 4;
+        const y = Math.max(c.human ? 12 : 2, Math.round(s.y - 17 * cam.zoom) - 4);
         bar(ctx, x - 10, y, 20, 2, c.hp / c.maxHp, hpColor(c));
         if (c.human) drawText(ctx, c.name, x, y - 9, colorOf(c), { align: 'center', shadow: PAL.ink });
       } else if (c.human) {
@@ -59,8 +59,16 @@ export function createHud(scene, { aimOf }) {
     if (blink(3)) drawText(ctx, t('drop'), x, y, PAL.yellow, { align: 'center', shadow: PAL.ink });
   }
 
+  /** Под панелью может оказаться машина — тогда панель просвечивает */
+  const covers = (x, y) => world.cars.some(c => {
+    if (!c.alive) return false;
+    const s = cam.toScreen(c.x, c.y);
+    return s.x > x - 10 && s.x < x + PW + 10 && s.y > y - 10 && s.y < y + PH + 16;
+  });
+
   function panel(ctx, c, [x, y]) {
     const col = colorOf(c);
+    ctx.globalAlpha = covers(x, y) ? 0.45 : 1;
     ctx.fillStyle = 'rgba(13,11,20,0.78)'; ctx.fillRect(x, y, PW, PH);
     ctx.fillStyle = col; ctx.fillRect(x, y, PW, 1); ctx.fillRect(x, y, 1, PH);
     drawText(ctx, c.name, x + 4, y + 4, col);
@@ -119,7 +127,7 @@ export function createHud(scene, { aimOf }) {
     const humans = world.cars.filter(c => c.human);
     labels(ctx);
     dropArrow(ctx);
-    humans.forEach(c => panel(ctx, c, CORNERS[c.player]));
+    humans.forEach(c => { panel(ctx, c, CORNERS[c.player]); ctx.globalAlpha = 1; });
     center(ctx, round);
     killFeed(ctx, humans.length);
     if (world.phase === 'play' && humans.length && !humans.some(c => c.alive)) drawText(ctx, t('spectate'), VIEW_W / 2, VIEW_H - 12, blink(1) ? PAL.white : PAL.silver, { align: 'center', shadow: PAL.ink });

@@ -30,7 +30,7 @@ export function createLocalSession(cfg) {
 
   session.nextRound = () => {
     session.round++;
-    session.world = createWorld({ map: MAPS[nextMap()], slots, seed: Math.floor(Math.random() * 2 ** 31), botLevel: cfg.level, drones: cfg.drones });
+    session.world = createWorld({ map: MAPS[nextMap()], slots, seed: Math.floor(Math.random() * 2 ** 31), botLevel: cfg.level, drones: cfg.drones, sharedView: cfg.players.length > 1 });
   };
   session.step = (commands, dt) => {
     const events = stepWorld(session.world, commands, dt);

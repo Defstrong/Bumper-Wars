@@ -5,6 +5,11 @@ import { VIEW } from './view.js';
 const PREVENT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash', 'Tab', 'Quote']);
 const REPEAT_FIRST = 0.35, REPEAT = 0.12;
 
+// Страница, которая встраивает игру, может запретить геймпады — тогда вызов бросает исключение
+function readPads() {
+  try { return navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch { return []; }
+}
+
 export function createInput(canvas) {
   const keys = new Set(), pressed = new Set();
   const mouse = { x: VIEW.w / 2, y: VIEW.h / 2, down: false, clicked: false, moved: false };
@@ -32,7 +37,7 @@ export function createInput(canvas) {
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   input.poll = () => {
-    const raw = navigator.getGamepads ? [...navigator.getGamepads()] : [];
+    const raw = readPads();
     pads = raw.filter(p => p && p.connected);
     padPressed = {};
     for (const p of pads) {
