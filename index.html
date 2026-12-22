@@ -2,7 +2,9 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Car Royale</title>
   <meta name="description" content="Pixel battle royale on wheels for 1-4 players on one screen">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%230d0b14' d='M0 1h8v6H0z'/><path fill='%23d8433b' d='M1 2h6v4H1z'/><path fill='%2325344d' d='M4 2h1v4H4z'/><path fill='%23f7d34a' d='M2 3h1v2H2zM3 4h4v1H3z'/></svg>">
@@ -10,6 +12,7 @@
 </head>
 <body>
   <canvas id="game" width="480" height="270"></canvas>
+  <div id="rotate">Поверни телефон<br>Rotate your phone</div>
   <noscript>Car Royale needs JavaScript.</noscript>
   <script>
     // модули не грузятся по file:// — без подсказки был бы просто чёрный экран

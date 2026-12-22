@@ -3,7 +3,7 @@ export default {
   play: 'Играть', settings: 'Настройки', controls: 'Управление', back: 'Назад', start: 'Старт', resume: 'Продолжить', quit: 'Выйти в меню', rematch: 'Реванш', to_menu: 'В меню',
   lang: 'Язык', lang_name: 'Русский', sfx: 'Звуки', music: 'Музыка', shake: 'Тряска экрана', flashes: 'Вспышки', rumble: 'Вибрация', fullscreen: 'Полный экран', on: 'Да', off: 'Нет',
   who_plays: 'Кто играет?', empty_slot: 'Свободно', join_hint: 'Войти в игру:', join_kb1: 'Пробел — клава+мышь', join_kb2: '/ — стрелки', join_pad: '× — геймпад',
-  dev_kb1: 'Клава+мышь', dev_kb2: 'Стрелки', dev_pad: 'Геймпад {n}', pick_hint: '← → машина   ↑ ↓ цвет', lobby_next: 'Enter / Options — дальше     Esc — назад', need_player: 'Нужен хотя бы один игрок',
+  dev_kb1: 'Клава+мышь', dev_kb2: 'Стрелки', dev_pad: 'Геймпад {n}', pick_hint: '← → машина   ↑ ↓ цвет', next: 'Дальше', pick_touch: 'Тап: сверху - машина, снизу - цвет', dev_touch: 'Сенсор', need_player: 'Нужен хотя бы один игрок',
   st_hp: 'Броня', st_speed: 'Скор.', st_turn: 'Поворот', st_mass: 'Масса',
   car_muscle: 'Маслкар', car_sport: 'Спорткар', car_truck: 'Пикап', car_buggy: 'Багги',
   perk_muscle: 'Таран в 1.5 раза', perk_sport: 'Дрифт = нитро', perk_truck: '+25% патронов', perk_buggy: 'Не скользит',
@@ -25,4 +25,5 @@ export default {
   k2_drive: '← ↑ ↓ →', k2_aim: 'Сама / , .', k2_fire: '/', k2_nitro: 'Правый Shift', k2_brake: 'M', k2_reverse: '↓', k2_pause: 'Esc',
   kp_drive: 'Левый стик', kp_aim: 'Правый стик', kp_fire: 'R2 / R1', kp_nitro: '× / L1', kp_brake: '○', kp_reverse: 'L2', kp_pause: 'Options',
   tip_1: 'Занос на ручнике заряжает нитро.', tip_2: 'Из ящиков — оружие, ремонт, щит. Золотой ящик — усиленное.', tip_3: 'Шины, деревья и отбойники ломаются тараном и взрывами.',
+  ts_drive: 'Левая половина: веди палец', ts_aim: 'Правая половина: веди палец', ts_fire: 'Держи палец справа, цель найдётся', ts_nitro: 'Синяя кнопка', ts_brake: 'Оранжевая кнопка', ts_reverse: 'Веди палец против хода', ts_pause: 'Кнопка справа вверху',
 };

@@ -20,7 +20,7 @@ function bar(ctx, x, y, w, h, k, color) {
   ctx.fillStyle = color; ctx.fillRect(x, y, Math.ceil(w * clamp(k, 0, 1)), h);
 }
 
-export function createHud(scene, { aimOf }) {
+export function createHud(scene, { aimOf, touching }) {
   const { world, cam, fx } = scene;
   let feed = [], pulse = 0;
 
@@ -107,7 +107,7 @@ export function createHud(scene, { aimOf }) {
     for (const f of feed) {
       const v = world.cars[f.car], k = f.by >= 0 ? world.cars[f.by] : null;
       const parts = k ? [[k.name, colorOf(k)], [' × ', PAL.grey], [v.name, colorOf(v)]] : [[v.name, colorOf(v)], [' ' + t('c_' + f.cause), PAL.silver]];
-      let x = VIEW_W - 6 - textWidth(parts.map(p => p[0]).join(''));
+      let x = VIEW_W - (touching() ? 32 : 6) - textWidth(parts.map(p => p[0]).join(''));
       for (const [s, col] of parts) { drawText(ctx, s, x, y, col, { shadow: PAL.ink }); x += s.length * 6; }
       y += 10;
     }

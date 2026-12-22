@@ -4,9 +4,9 @@
 - Kind of project: **HTML**. Загрузить ZIP из `dist/`, отметить «This file will be played in the browser».
 - Embed: **Click to launch in fullscreen**. Если встраивать в страницу — 960×540 и включить Fullscreen button.
 - Click to play оставить: без клика браузер не даст включить звук.
-- Mobile friendly не включать: сенсорного управления нет.
+- **Mobile friendly** включить, ориентация Landscape: на телефоне есть сенсорное управление.
 - Обложка: `docs/cover.png` (630×500). Скриншоты: `docs/screenshots/`.
-- Теги: battle-royale, local-multiplayer, pixel-art, top-down, racing, gamepad, arcade.
+- Теги: battle-royale, local-multiplayer, pixel-art, top-down, racing, gamepad, arcade, touch.
 
 ## Short description
 Pixel battle royale on wheels for 1-4 players on one screen.
@@ -33,6 +33,10 @@ Grab a car, grab a gun, be the last one driving.
 | Nitro | Left Shift | Right Shift | Cross (A) / L1 |
 | Handbrake | Space | M | Circle (B) |
 
+**Phone:** left half of the screen drives, right half aims and shoots (hold still to auto-aim), plus buttons for nitro and handbrake. Hold the phone sideways.
+
+Playing solo, you can switch between mouse, gamepad and touch at any moment.
+
 Gamepad not detected? Press any button on it after the game has loaded.
 
 ## Описание (RU)
@@ -46,3 +50,7 @@ Gamepad not detected? Press any button on it after the game has loaded.
 - **Дрифт** на ручнике заряжает нитро
 - **Выбыл?** Летай дроном и бросай бомбы на оставшихся
 - Русский и английский языки
+
+**Телефон:** левая половина экрана — езда, правая — прицел и огонь (палец на месте — цель найдётся сама), кнопки нитро и ручника. Держи телефон горизонтально.
+
+В одиночной игре можно в любой момент сменить мышь на геймпад или сенсор.

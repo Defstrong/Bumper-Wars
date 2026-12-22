@@ -2,6 +2,7 @@ import { VIEW_H, VIEW_W } from '../../render/camera.js';
 import { drawText } from '../../render/font.js';
 import { createHud } from '../../render/hud.js';
 import { CAR_COLORS, PAL } from '../../render/palette.js';
+import { drawTouch } from '../../render/touch.js';
 import { createScene } from '../../render/scene.js';
 import { readCommand } from '../../input/commands.js';
 import { t } from '../i18n/index.js';
@@ -20,9 +21,20 @@ export function matchScreen(app) {
   const cursor = () => ({ ...scene.cam.toWorld(input.mouse.x, input.mouse.y), down: input.mouse.down });
   const mouseCar = () => session.world.cars.find(c => device[c.id] === 'kb1');
 
+  const touchCar = () => session.world.cars.find(c => device[c.id] === 'touch');
+  const resultsShown = () => session.world.phase === 'over' && overT > 1;
+
+  // Один игрок может на ходу сменить мышь на геймпад или сенсор: спорить за машину не с кем
+  function followActive() {
+    const players = app.lobby.players;
+    if (players.length !== 1 || !input.active) return;
+    const id = session.slots.findIndex(s => s.human);
+    device[id] = players[0].device = input.active;
+  }
+
   function openRound() {
     scene = createScene(session.world, settings);
-    hud = createHud(scene, { aimOf: () => { const c = mouseCar(); return !paused && session.world.phase !== 'over' && c && c.alive ? input.mouse : null; } });
+    hud = createHud(scene, { aimOf: () => { const c = mouseCar(); return !paused && session.world.phase !== 'over' && c && c.alive ? input.mouse : null; }, touching: () => !!touchCar() });
     session.slots.forEach((s, i) => { if (s.human) device[i] = app.lobby.players[s.player].device; });
     overT = 0;
     scene.cam.update(0, watched(), true);
@@ -58,10 +70,10 @@ export function matchScreen(app) {
 
   function watchPads() {
     const gone = session.slots.find((s, i) => s.human && device[i].startsWith('pad') && !input.pad(+device[i].slice(3)));
-    if (gone && !lost) { lost = gone; setPause(true); }
+    if (gone && !lost && !(app.lobby.players.length === 1 && input.active !== device[session.slots.indexOf(gone)])) { lost = gone; setPause(true); }
     if (!lost) return;
     const id = session.slots.indexOf(lost), players = app.lobby.players;
-    if (input.pad(+device[id].slice(3))) { lost = null; return; }
+    if (!device[id].startsWith('pad') || input.pad(+device[id].slice(3))) { lost = null; return; }
     // другой геймпад, никем не занятый, можно взять вместо отключённого
     const spare = input.pads().find(p => input.padAny(p.index) && !players.some(q => q.device === 'pad' + p.index));
     if (spare) { device[id] = players[lost.player].device = 'pad' + spare.index; lost = null; }
@@ -99,13 +111,15 @@ export function matchScreen(app) {
       if (w.phase === 'over') overT += dt;
     },
     rawUpdate(inp, dt) {
+      followActive();
       watchPads();
-      const w = session.world, menu = inp.menu(dt), pausePressed = inp.hit('Escape', 'KeyP') || inp.anyPadHit(9);
+      inp.touch.play(!!touchCar() && !paused && !resultsShown());
+      const w = session.world, menu = inp.menu(dt), pausePressed = inp.hit('Escape', 'KeyP') || inp.anyPadHit(9) || inp.touch.pauseHit;
       if (inp.blurred && !paused && w.phase !== 'over') setPause(true);
       if (paused) {
-        if (lost) { if (inp.hit('Escape')) quit(); return; }
+        if (lost) { if (inp.hit('Escape') || (inp.mouse.clicked && inp.mouse.y > 156)) quit(); return; }
         if (view === 'main') { if (pausePressed || menu.back) setPause(false); else pauseList.update(menu); }
-        else if (menu.back || (view === 'controls' && menu.ok)) view = 'main';
+        else if (menu.back || (view === 'controls' && (menu.ok || menu.mouse.clicked))) view = 'main';
         else if (view === 'settings') settingsList.update(menu);
         return;
       }
@@ -114,7 +128,7 @@ export function matchScreen(app) {
           if (menu.back) quit(); else if (overT > 1.5) endList.update(menu);
           return;
         }
-        if (overT > RESULT_TIME || (overT > 1.5 && (inp.hit('Enter') || inp.anyPadHit(0)))) { session.nextRound(); audio.stopLoops(); openRound(); return; }
+        if (overT > RESULT_TIME || (overT > 1.5 && (inp.hit('Enter') || inp.anyPadHit(0) || inp.mouse.clicked))) { session.nextRound(); audio.stopLoops(); openRound(); return; }
       }
       if (pausePressed) setPause(true);
     },
@@ -127,8 +141,11 @@ export function matchScreen(app) {
     },
     draw(ctx) {
       scene.draw(ctx);
-      if (session.world.phase === 'over' && overT > 1) drawResults(ctx, session, overT, endList);
-      else hud.draw(ctx, session.round);
+      if (resultsShown()) drawResults(ctx, session, overT, endList);
+      else {
+        hud.draw(ctx, session.round);
+        if (input.touch.playing) drawTouch(ctx, input.touch, touchCar());
+      }
       if (paused) drawPause(ctx);
     },
     wantsCursor: () => paused || (session.champion >= 0 && overT > 1),
@@ -141,7 +158,7 @@ export function matchScreen(app) {
       drawText(ctx, t('pad_lost', { p: lost.name }), VIEW_W / 2, 118, PAL.white, { align: 'center' });
       drawText(ctx, t('pad_lost_hint'), VIEW_W / 2, 136, blink(1.5) ? PAL.yellow : PAL.silver, { align: 'center' });
       drawText(ctx, `Esc - ${t('quit')}`, VIEW_W / 2, 168, PAL.grey, { align: 'center' });
-    } else if (view === 'controls') { title(ctx, t('controls'), 14); drawControls(ctx, 56); }
+    } else if (view === 'controls') { title(ctx, t('controls'), 14); drawControls(ctx, 56, input.active === 'touch'); }
     else if (view === 'settings') { title(ctx, t('settings'), 18); panel(ctx, VIEW_W / 2 - 150, 52, 300, 188); settingsList.draw(ctx); }
     else { title(ctx, t('paused'), 60); pauseList.draw(ctx); }
   }

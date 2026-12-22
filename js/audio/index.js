@@ -66,7 +66,10 @@ export function createAudio(settings) {
     }
     if (s.ctx.state !== 'running') s.ctx.resume().catch(() => {});
   };
-  for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlock);
+  for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) window.addEventListener(ev, unlock);
+
+  // в свёрнутой вкладке кадры не идут, и двигатель гудел бы без остановки
+  document.addEventListener('visibilitychange', () => { if (s) (document.hidden ? s.ctx.suspend() : s.ctx.resume()).catch(() => {}); });
 
   const stopLoops = () => { for (const e of engines.values()) e.stop(); engines = new Map(); if (wind) wind.stop(); if (squeal) squeal.stop(); wind = squeal = null; };
 

@@ -3,7 +3,7 @@ export default {
   play: 'Play', settings: 'Settings', controls: 'Controls', back: 'Back', start: 'Start', resume: 'Resume', quit: 'Quit to menu', rematch: 'Rematch', to_menu: 'Menu',
   lang: 'Language', lang_name: 'English', sfx: 'Sound', music: 'Music', shake: 'Screen shake', flashes: 'Flashes', rumble: 'Vibration', fullscreen: 'Fullscreen', on: 'On', off: 'Off',
   who_plays: "Who's playing?", empty_slot: 'Empty', join_hint: 'Press to join:', join_kb1: 'Space - WASD+mouse', join_kb2: '/ - arrow keys', join_pad: '× - gamepad',
-  dev_kb1: 'WASD+mouse', dev_kb2: 'Arrow keys', dev_pad: 'Gamepad {n}', pick_hint: '← → car   ↑ ↓ color', lobby_next: 'Enter / Options - next     Esc - back', need_player: 'At least one player must join',
+  dev_kb1: 'WASD+mouse', dev_kb2: 'Arrow keys', dev_pad: 'Gamepad {n}', pick_hint: '← → car   ↑ ↓ color', next: 'Next', pick_touch: 'Tap: top - car, bottom - color', dev_touch: 'Touch', need_player: 'At least one player must join',
   st_hp: 'Armor', st_speed: 'Speed', st_turn: 'Turning', st_mass: 'Weight',
   car_muscle: 'Muscle', car_sport: 'Sport', car_truck: 'Pickup', car_buggy: 'Buggy',
   perk_muscle: '1.5x ram damage', perk_sport: 'Drift = nitro', perk_truck: '+25% ammo', perk_buggy: 'Never slides',
@@ -25,4 +25,5 @@ export default {
   k2_drive: '← ↑ ↓ →', k2_aim: 'Auto / , .', k2_fire: '/', k2_nitro: 'Right Shift', k2_brake: 'M', k2_reverse: '↓', k2_pause: 'Esc',
   kp_drive: 'Left stick', kp_aim: 'Right stick', kp_fire: 'R2 / R1', kp_nitro: '× / L1', kp_brake: '○', kp_reverse: 'L2', kp_pause: 'Options',
   tip_1: 'Handbrake drifting charges nitro.', tip_2: 'Crates hold guns, repairs, shields. Gold crate - boosted gun.', tip_3: 'Tires, trees and barriers break from rams and blasts.',
+  ts_drive: 'Left half: drag a finger', ts_aim: 'Right half: drag a finger', ts_fire: 'Hold on the right, aims itself', ts_nitro: 'Blue button', ts_brake: 'Orange button', ts_reverse: 'Drag backwards', ts_pause: 'Button at the top right',
 };

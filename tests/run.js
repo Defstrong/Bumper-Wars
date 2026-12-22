@@ -141,7 +141,7 @@ const TESTS = {
     const [a, b] = allStrings(), bad = [];
     for (const k of new Set([...Object.keys(a.d), ...Object.keys(b.d)])) if (!(k in a.d) || !(k in b.d)) bad.push(`нет перевода ${k}`);
     // ширина в пикселях, доступная подписям по префиксу ключа
-    const LIMIT = { car_: 100, perk_: 106, w_: 70, k1_: 108, k2_: 108, kp_: 100, st_: 50, h_: 100, tip_: 470, dev_: 82, map_: 150, join_hint: 104 };
+    const LIMIT = { car_: 100, perk_: 106, w_: 70, k1_: 108, k2_: 108, kp_: 100, st_: 50, h_: 100, tip_: 470, dev_: 82, ts_: 320, map_: 150, join_hint: 104 };
     for (const { lang, d } of [a, b]) for (const [k, v] of Object.entries(d)) {
       for (const ch of v.replace(/\{\w+\}|\|/g, '')) if (!hasGlyph(ch)) bad.push(`${lang}.${k}: нет символа «${ch}»`);
       const lim = Object.entries(LIMIT).find(([p]) => k.startsWith(p));

@@ -11,7 +11,7 @@ export function settingsItems(app) {
   return [
     { label: () => t('lang'), value: () => t('lang_name'), change: () => { s.lang = LANGS[(LANGS.indexOf(s.lang) + 1) % LANGS.length]; setLang(s.lang); app.saveSettings(); } },
     volume('sfx'), volume('music'), flag('shake'), flag('flashes'), flag('rumble'),
-    { label: () => t('fullscreen'), value: () => t(document.fullscreenElement ? 'on' : 'off'), change: () => app.toggleFullscreen() },
+    ...(app.canFullscreen ? [{ label: () => t('fullscreen'), value: () => t(document.fullscreenElement ? 'on' : 'off'), change: () => app.toggleFullscreen() }] : []),
   ];
 }
 

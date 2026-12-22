@@ -1,8 +1,12 @@
+import { createTouch } from './touch.js';
 import { VIEW } from './view.js';
 
 // Сырые устройства. Геймпад различаем по gamepad.index: он не меняется, когда отключается соседний.
 
 const PREVENT = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Slash', 'Tab', 'Quote']);
+// По этим клавишам видно, какой раскладкой играет человек
+const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash']);
+const WASD = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD']);
 const REPEAT_FIRST = 0.35, REPEAT = 0.12;
 
 // Страница, которая встраивает игру, может запретить геймпады — тогда вызов бросает исключение
@@ -12,27 +16,34 @@ function readPads() {
 
 export function createInput(canvas) {
   const keys = new Set(), pressed = new Set();
-  const mouse = { x: VIEW.w / 2, y: VIEW.h / 2, down: false, clicked: false, moved: false };
+  const mouse = { x: VIEW.w / 2, y: VIEW.h / 2, down: false, clicked: false, moved: false, visible: true };
   let pads = [], prev = {}, padPressed = {};
   const repeat = {};
-  const input = { keys, mouse, blurred: false };
+  /** active — устройство, которым пользовались последним */
+  const input = { keys, mouse, blurred: false, active: null };
+  input.touch = createTouch(canvas, {
+    onUse: () => { input.active = 'touch'; mouse.visible = false; },
+    onTap: p => Object.assign(mouse, p, { moved: true, clicked: true }),
+  });
 
   window.addEventListener('keydown', e => {
     if (!keys.has(e.code)) pressed.add(e.code);
     keys.add(e.code);
+    if (ARROWS.has(e.code)) input.active = 'kb2'; else if (WASD.has(e.code)) input.active = 'kb1';
     if (PREVENT.has(e.code)) e.preventDefault();
   });
   window.addEventListener('keyup', e => keys.delete(e.code));
-  const lost = () => { keys.clear(); mouse.down = false; input.blurred = true; };
+  const lost = () => { keys.clear(); mouse.down = false; input.touch.reset(); input.blurred = true; };
   window.addEventListener('blur', lost);
+  window.matchMedia('(orientation: portrait) and (pointer: coarse)').addEventListener('change', e => { if (e.matches) lost(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) lost(); });
   window.addEventListener('mousemove', e => {
     const r = canvas.getBoundingClientRect();
     mouse.x = ((e.clientX - r.left) / r.width) * VIEW.w;
     mouse.y = ((e.clientY - r.top) / r.height) * VIEW.h;
-    mouse.moved = true;
+    mouse.moved = mouse.visible = true;
   });
-  canvas.addEventListener('mousedown', e => { if (e.button === 0) { mouse.down = true; mouse.clicked = true; } });
+  canvas.addEventListener('mousedown', e => { if (e.button === 0) { mouse.down = true; mouse.clicked = true; input.active = 'kb1'; } });
   window.addEventListener('mouseup', e => { if (e.button === 0) mouse.down = false; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -45,10 +56,12 @@ export function createInput(canvas) {
       // только что появившийся геймпад не должен «нажать» уже зажатую кнопку дважды
       padPressed[p.index] = p.buttons.map((b, i) => b.pressed && !(was && was[i]));
       prev[p.index] = p.buttons.map(b => b.pressed);
+      // порог высокий: изношенный стик дрейфует и не должен отбирать управление
+      if (padPressed[p.index].some(Boolean) || p.axes.slice(0, 4).some(a => Math.abs(a) > 0.6)) input.active = 'pad' + p.index;
     }
     for (const i in prev) if (!pads.some(p => p.index === +i)) delete prev[i];
   };
-  input.endFrame = () => { pressed.clear(); mouse.clicked = false; mouse.moved = false; input.blurred = false; };
+  input.endFrame = () => { pressed.clear(); mouse.clicked = false; mouse.moved = false; input.blurred = false; input.touch.pauseHit = false; };
 
   input.pads = () => pads;
   input.pad = index => pads.find(p => p.index === index) || null;
@@ -87,6 +100,7 @@ export function createInput(canvas) {
   };
 
   input.rumble = (device, strength, ms) => {
+    if (device === 'touch' && navigator.vibrate) navigator.vibrate(Math.round(ms * strength * 0.5));
     if (!device.startsWith('pad')) return;
     const p = input.pad(+device.slice(3)), v = p && p.vibrationActuator;
     if (v && v.playEffect) v.playEffect('dual-rumble', { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 }).catch(() => {});

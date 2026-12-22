@@ -30,6 +30,7 @@ const app = {
   saveSettings: () => saveSettings(settings),
   go(name) {
     app.input.endFrame(); // нажатие, открывшее экран, не должно сработать в нём ещё раз
+    app.input.touch.play(false);
     app.screen = SCREENS[name](app);
     app.audio.play(app.screen.music);
   },
@@ -38,17 +39,29 @@ const app = {
     stopDemo();
     app.session = createLocalSession({ ...settings.match, players: app.lobby.players });
     app.go('match');
+    if (app.input.active === 'touch') enterPhoneMode();
   },
+  canFullscreen: !!document.fullscreenEnabled,
   toggleFullscreen() {
     const done = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
     if (done) done.catch(() => {});
   },
 };
 
+// Адресная строка съедает треть экрана телефона. На iPhone этих методов нет, там игра идёт в обычном окне.
+function enterPhoneMode() {
+  if (!app.canFullscreen || document.fullscreenElement) return;
+  document.documentElement.requestFullscreen()
+    .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'))
+    .catch(() => {});
+}
+
 // Целый коэффициент масштаба в физических пикселях — иначе пиксели станут разной ширины
 function resize() {
   const dpr = window.devicePixelRatio || 1;
-  const fit = Math.min((window.innerWidth * dpr) / VIEW_W, (window.innerHeight * dpr) / VIEW_H), k = fit >= 1 ? Math.floor(fit) : fit;
+  const fit = Math.min((window.innerWidth * dpr) / VIEW_W, (window.innerHeight * dpr) / VIEW_H);
+  // на телефоне пиксели мелкие, неровность не видна, а потерянные 20% экрана — видны
+  const phone = window.matchMedia('(pointer: coarse)').matches, k = fit >= 1 && !phone ? Math.floor(fit) : fit;
   canvas.style.width = `${(VIEW_W * k) / dpr}px`;
   canvas.style.height = `${(VIEW_H * k) / dpr}px`;
 }
@@ -72,7 +85,7 @@ startLoop({
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
     screen.draw(ctx);
-    if (!screen.wantsCursor || screen.wantsCursor()) drawCrosshair(ctx, app.input.mouse.x, app.input.mouse.y);
+    if (app.input.mouse.visible && (!screen.wantsCursor || screen.wantsCursor())) drawCrosshair(ctx, app.input.mouse.x, app.input.mouse.y);
   },
 });
 

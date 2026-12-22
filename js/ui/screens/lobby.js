@@ -22,7 +22,7 @@ export function lobbyScreen(app) {
   const join = device => {
     if (players.length >= MAX || players.some(p => p.device === device)) return;
     // клавиатура добавлена по умолчанию: если пришли с геймпадами и её не трогали, место освобождаем
-    if (device !== 'kb1') { const i = players.findIndex(p => p.auto); if (i >= 0) players.splice(i, 1); }
+    if (device !== pointerDevice()) { const i = players.findIndex(p => p.auto); if (i >= 0) players.splice(i, 1); }
     players.push({ device, model: CAR_IDS[players.length % CAR_IDS.length], color: freeColor(-1, 1), auto: false });
     app.audio.ui('join');
   };
@@ -36,7 +36,8 @@ export function lobbyScreen(app) {
     if (y) p.color = freeColor(p.color, y);
     app.audio.ui('move');
   };
-  if (!players.length && !app.input.pads().length) players.push({ device: 'kb1', model: 'muscle', color: 0, auto: true });
+  const pointerDevice = () => (app.input.active === 'touch' ? 'touch' : 'kb1');
+  if (!players.length && !app.input.pads().length) players.push({ device: pointerDevice(), model: 'muscle', color: 0, auto: true });
 
   return {
     music: 'menu',
@@ -49,15 +50,23 @@ export function lobbyScreen(app) {
       pick('kb1', key('KeyD', 'KeyA'), key('KeyS', 'KeyW'));
       pick('kb2', key('ArrowRight', 'ArrowLeft'), key('ArrowDown', 'ArrowUp'));
       if (input.mouse.clicked) {
-        const i = players.findIndex((_, k) => input.mouse.x >= slotX(k) && input.mouse.x < slotX(k) + W && input.mouse.y >= Y && input.mouse.y < Y + H);
-        if (i >= 0) pick(players[i].device, input.mouse.x < slotX(i) + W / 2 ? -1 : 1, 0);
-        else if (input.mouse.y > VIEW_H - 24) next();
+        const m = input.mouse;
+        if (inside(m, BACK)) { back(); return; }
+        if (inside(m, NEXT)) { next(); return; }
+        const i = Math.floor((m.x - slotX(0)) / (W + 4));
+        if (m.y >= Y && m.y < Y + H && i >= 0 && i < MAX) {
+          // одиночка с телефона мог попасть сюда с клавиатурным слотом по умолчанию
+          if (players.length === 1 && pointerDevice() === 'touch') players[0].device = 'touch';
+          if (!players[i]) join(pointerDevice());
+          else if (m.y < Y + COLOR_Y) pick(players[i].device, m.x < slotX(i) + W / 2 ? -1 : 1, 0);
+          else pick(players[i].device, 0, 1);
+        }
       }
       for (const p of input.pads()) {
-        const id = 'pad' + p.index, d = input.padDir(p.index, dt), inside = players.some(q => q.device === id);
+        const id = 'pad' + p.index, d = input.padDir(p.index, dt), joined = players.some(q => q.device === id);
         pick(id, d.x, d.y);
-        if (input.padHit(p.index, 0) && !inside) join(id);
-        if (input.padHit(p.index, 1)) { if (inside) leave(id); else { back(); return; } }
+        if (input.padHit(p.index, 0) && !joined) join(id);
+        if (input.padHit(p.index, 1)) { if (joined) leave(id); else { back(); return; } }
         if (input.padHit(p.index, 9)) { next(); return; }
       }
       if (input.hit('Enter', 'NumpadEnter')) next();
@@ -66,9 +75,11 @@ export function lobbyScreen(app) {
     draw(ctx) {
       ctx.fillStyle = PAL.night; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       title(ctx, t('who_plays'), 13);
-      for (let i = 0; i < MAX; i++) players[i] ? drawPlayer(ctx, players[i], i, time) : drawEmpty(ctx, i, players.length === i);
-      drawText(ctx, warn > 0 ? t('need_player') : t('pick_hint'), VIEW_W / 2, 226, warn > 0 ? PAL.red : PAL.silver, { align: 'center' });
-      drawText(ctx, t('lobby_next'), VIEW_W / 2, VIEW_H - 18, PAL.yellow, { align: 'center' });
+      for (let i = 0; i < MAX; i++) players[i] ? drawPlayer(ctx, players[i], i, time) : drawEmpty(ctx, i, players.length === i, app.input.active === 'touch');
+      drawText(ctx, warn > 0 ? t('need_player') : t(app.input.active === 'touch' ? 'pick_touch' : 'pick_hint'), VIEW_W / 2, 226, warn > 0 ? PAL.red : PAL.silver, { align: 'center' });
+      const keys = app.input.active !== 'touch';
+      button(ctx, BACK, (keys ? 'Esc - ' : '') + t('back'));
+      button(ctx, NEXT, (keys ? 'Enter / Options - ' : '') + t('next'));
     },
   };
 
@@ -79,15 +90,23 @@ export function lobbyScreen(app) {
   function back() { app.audio.ui('back'); app.go('title'); }
 }
 
+const COLOR_Y = 98; // ниже этой линии карточки касание меняет цвет, выше — машину
+const BACK = { x: 14, y: 240, w: 120, h: 24 }, NEXT = { x: 270, y: 240, w: 196, h: 24 };
+const inside = (m, r) => m.x >= r.x && m.x < r.x + r.w && m.y >= r.y - 4 && m.y < r.y + r.h + 10;
+function button(ctx, r, label) {
+  panel(ctx, r.x, r.y, r.w, r.h, PAL.yellow);
+  drawText(ctx, label, r.x + r.w / 2, r.y + 9, PAL.yellow, { align: 'center' });
+}
+
 const slotX = i => 14 + i * (W + 4);
 
-function drawEmpty(ctx, i, isNext) {
+function drawEmpty(ctx, i, isNext, onPhone) {
   const x = slotX(i);
   panel(ctx, x, Y, W, H, '#2a2540');
   if (!isNext) { drawText(ctx, t('empty_slot'), x + W / 2, Y + H / 2 - 4, '#4a4560', { align: 'center' }); return; }
   drawText(ctx, t('join_hint'), x + W / 2, Y + 40, blink(1.5) ? PAL.white : PAL.silver, { align: 'center' });
   // подпись «клавиша — устройство» не влезает в строку: клавиша крупно, устройство под ней
-  ['join_kb1', 'join_kb2', 'join_pad'].forEach((k, j) => {
+  (onPhone ? ['join_pad'] : ['join_kb1', 'join_kb2', 'join_pad']).forEach((k, j) => {
     const [key, dev] = t(k).split(/ [—-] /);
     drawText(ctx, key, x + W / 2, Y + 62 + j * 30, PAL.yellow, { align: 'center' });
     drawText(ctx, dev, x + W / 2, Y + 73 + j * 30, PAL.grey, { align: 'center' });
