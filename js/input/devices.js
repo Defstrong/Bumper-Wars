@@ -63,6 +63,10 @@ export function createInput(canvas) {
   };
   input.endFrame = () => { pressed.clear(); mouse.clicked = false; mouse.moved = false; input.blurred = false; input.touch.pauseHit = false; };
 
+  /** Телефоны-джойстики подключает app: input не знает о сети */
+  input.remote = { connected: () => false, get: () => null, send: () => {} };
+  input.connected = device => (device.startsWith('pad') ? !!input.pad(+device.slice(3)) : device.startsWith('net:') ? input.remote.connected(device) : true);
+
   input.pads = () => pads;
   input.pad = index => pads.find(p => p.index === index) || null;
   input.hit = (...codes) => codes.some(c => pressed.has(c));
@@ -100,6 +104,7 @@ export function createInput(canvas) {
   };
 
   input.rumble = (device, strength, ms) => {
+    if (device.startsWith('net:')) input.remote.send(device, { v: Math.round(ms * strength * 0.5) });
     if (device === 'touch' && navigator.vibrate) navigator.vibrate(Math.round(ms * strength * 0.5));
     if (!device.startsWith('pad')) return;
     const p = input.pad(+device.slice(3)), v = p && p.vibrationActuator;

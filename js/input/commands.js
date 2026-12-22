@@ -2,7 +2,7 @@ import { segmentBlocked } from '../sim/arena.js';
 import { emptyCommand } from '../sim/car.js';
 import { angDiff, clamp, dist2 } from '../sim/math.js';
 
-// Устройство игрока → Command. Имена устройств: kb1 (WASD+мышь), kb2 (стрелки), touch, padN.
+// Устройство игрока → Command. Имена устройств: kb1 (WASD+мышь), kb2 (стрелки), touch, padN, net:<ключ> (телефон-джойстик).
 
 const manualAim = {}; // kb2 крутил пушку сам: автоприцел ждёт, пока не пройдёт пауза
 
@@ -11,6 +11,7 @@ export function readCommand(input, device, world, car, cursor) {
   const cmd = emptyCommand();
   if (device === 'kb1') readMouseKeys(input.keys, car, cursor, cmd);
   else if (device === 'kb2') readArrows(input.keys, world, car, cmd);
+  else if (device.startsWith('net:')) readTouch(input.remote.get(device), world, car, cmd);
   else if (device === 'touch') readTouch(input.touch, world, car, cmd);
   else {
     const pad = input.pad(+device.slice(3));

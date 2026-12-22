@@ -78,15 +78,16 @@ export function createAudio(settings) {
     ui: name => { if (s) UI[name](s); },
     play: name => { wanted = name; if (music) music.play(name); },
     tick: () => { if (music) music.tick(); },
-    /** Громкость и сторона — от положения события относительно камеры */
-    events(list, cam) {
+    /** Громкость и сторона — от положения события относительно ближайшей камеры */
+    events(list, cams) {
       if (!s) return;
       const used = {};
       for (const e of list) {
         if (GLOBAL[e.type]) { GLOBAL[e.type](s); continue; }
         const make = EVENTS[e.type];
         if (!make || (used[e.type] = (used[e.type] || 0) + 1) > PER_FRAME) continue;
-        const d = Math.hypot(e.x - cam.x, e.y - cam.y) * cam.zoom, v = Math.max(0, 1 - d / 620) ** 1.5;
+        const far = c => Math.hypot(e.x - c.x, e.y - c.y) * c.zoom, cam = cams.reduce((a, b) => (far(b) < far(a) ? b : a));
+        const v = Math.max(0, 1 - far(cam) / 620) ** 1.5;
         if (v > 0.03) make(s, e, v, ((e.x - cam.x) * cam.zoom) / 320);
       }
     },

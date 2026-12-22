@@ -4,7 +4,7 @@ import { solidAt } from '../sim/arena.js';
 import { zoneTarget } from '../sim/zone.js';
 import { TAU } from '../sim/math.js';
 import { t } from '../ui/i18n/index.js';
-import { VIEW_H, VIEW_W, createCamera } from './camera.js';
+import { VIEW_H, VIEW_W } from './camera.js';
 import { FIRE, SMOKE, createEffects } from './effects.js';
 import { THEMES } from './maps/index.js';
 import { CAR_COLORS, PAL } from './palette.js';
@@ -13,6 +13,7 @@ import { DEBRIS, drawBlock } from './sprites/blocks.js';
 import { carFrame, shadowFrame } from './sprites/cars.js';
 import { barrelSprite, crateSprite, droneSprite, mineSprite } from './sprites/items.js';
 import { turretFrame } from './sprites/turrets.js';
+import { createViews } from './views.js';
 
 const PICKUP_COLOR = { weapon: PAL.yellow, repair: '#8ad880', shield: PAL.cyan, nitro: PAL.orange, damage: '#d890f0' };
 
@@ -25,9 +26,9 @@ export function createScene(world, settings) {
   theme.walls(pg, world);
   for (const b of world.blocks) drawBlock(pg, b, rnd, theme);
 
-  const cam = createCamera(world), fx = createEffects(), memo = {};
-  const scene = { world, cam, fx, ground, time: 0 };
-  const shake = (a, x, y) => { if (settings.shake) cam.addShake(a, x, y); };
+  const views = createViews(world), fx = createEffects(), memo = {};
+  const scene = { world, views, fx, ground, time: 0 };
+  const shake = (a, x, y) => { if (settings.shake) views.addShake(a, x, y); };
 
   // пятна не ложатся на воду: красим только уже закрашенные пиксели
   const mark = (color, draw) => { gg.globalCompositeOperation = 'source-atop'; gg.fillStyle = color; draw(gg); gg.globalCompositeOperation = 'source-over'; };
@@ -169,8 +170,8 @@ export function createScene(world, settings) {
     }
   }
 
-  function drawZone(ctx) {
-    const z = world.zone, a = cam.toWorld(0, 0), b = cam.toWorld(VIEW_W, VIEW_H), s = 1 / cam.zoom;
+  function drawZone(ctx, cam) {
+    const z = world.zone, v = cam.view, a = cam.toWorld(v.x, v.y), b = cam.toWorld(v.x + v.w, v.y + v.h), s = 1 / cam.zoom;
     ctx.fillStyle = 'rgba(150,40,190,0.24)';
     ctx.beginPath(); ctx.rect(a.x, a.y, b.x - a.x, b.y - a.y); ctx.arc(z.cx, z.cy, Math.max(0.5, z.r), 0, TAU); ctx.fill('evenodd');
     pixRing(ctx, z.cx, z.cy, z.r, 2, '#d070f0', 2 * s);
@@ -186,10 +187,7 @@ export function createScene(world, settings) {
     ctx.drawImage(props, 0, 0);
   };
 
-  scene.draw = ctx => {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = PAL.ink; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  function drawView(ctx, cam) {
     cam.apply(ctx);
     if (theme.under) theme.under(ctx, world, scene.time);
     ctx.drawImage(ground, 0, 0);
@@ -201,8 +199,16 @@ export function createScene(world, settings) {
     for (const p of world.projectiles) drawProjectile(ctx, p);
     fx.draw(ctx);
     drawAir(ctx);
-    drawZone(ctx);
+    drawZone(ctx, cam);
+  }
+
+  scene.draw = ctx => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = PAL.ink; ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    for (const cam of views.list) cam.clip(ctx, () => drawView(ctx, cam));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    views.drawBorders(ctx);
   };
   return scene;
 }

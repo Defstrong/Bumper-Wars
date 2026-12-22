@@ -25,12 +25,13 @@ const preview = id => cached('preview:' + id, () => {
 });
 
 export function setupScreen(app) {
-  const m = app.settings.match, humans = app.lobby.players.length;
-  m.bots = clamp(m.bots, 0, MAX_CARS - humans);
+  const m = app.settings.match;
+  const maxBots = () => MAX_CARS - app.lobby.players.length; // телефоны могут войти и на этом экране
+  m.bots = clamp(m.bots, 0, maxBots());
   let warn = 0;
   const cycle = (arr, v, d) => arr[(arr.indexOf(v) + d + arr.length) % arr.length];
   const start = () => {
-    if (humans + m.bots < 2) { warn = 2.5; return; }
+    if (app.lobby.players.length + m.bots < 2) { warn = 2.5; return; }
     app.saveSettings();
     app.startMatch();
   };
@@ -39,7 +40,7 @@ export function setupScreen(app) {
     items: [
       { label: () => t('start'), ok: start },
       { label: () => t('map'), value: () => t('map_' + m.map), change: d => { m.map = cycle(CHOICES, m.map, d); } },
-      { label: () => t('bots'), value: () => String(m.bots), change: d => { m.bots = clamp(m.bots + d, 0, MAX_CARS - humans); } },
+      { label: () => t('bots'), value: () => String(Math.min(m.bots, maxBots())), change: d => { m.bots = clamp(m.bots + d, 0, maxBots()); } },
       { label: () => t('level'), value: () => t('level_' + m.level), change: d => { m.level = cycle(LEVELS, m.level, d); } },
       { label: () => t('wins'), value: () => String(m.wins), change: d => { m.wins = clamp(m.wins + d, 1, 9); } },
       { label: () => t('drones'), value: () => t(m.drones ? 'on' : 'off'), change: () => { m.drones = !m.drones; } },

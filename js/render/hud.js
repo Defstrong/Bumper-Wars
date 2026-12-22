@@ -10,18 +10,21 @@ import { gunIcon } from './sprites/turrets.js';
 
 const PW = 112, PH = 37;
 const CORNERS = [[4, 4], [VIEW_W - PW - 4, 4], [4, VIEW_H - PH - 4], [VIEW_W - PW - 4, VIEW_H - PH - 4]];
+// Больше четырёх игроков: узкие панели, подробности у телефонов на своём экране
+const SW = 74, SH = 22;
+const SMALL = [4, 80, VIEW_W - 154, VIEW_W - 78].flatMap(x => [[x, 4], [x, VIEW_H - SH - 4]]).sort((a, b) => a[1] - b[1]);
 const blink = (hz = 2) => Math.floor((performance.now() / 1000) * hz) % 2 === 0;
 const colorOf = c => CAR_COLORS[c.color].b;
 const hpColor = c => (c.hp > c.maxHp * 0.5 ? PAL.green : c.hp > c.maxHp * 0.25 ? PAL.yellow : PAL.red);
 
-function bar(ctx, x, y, w, h, k, color) {
+export function bar(ctx, x, y, w, h, k, color) {
   ctx.fillStyle = PAL.ink; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = PAL.slate; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = color; ctx.fillRect(x, y, Math.ceil(w * clamp(k, 0, 1)), h);
 }
 
 export function createHud(scene, { aimOf, touching }) {
-  const { world, cam, fx } = scene;
+  const { world, views, fx } = scene;
   let feed = [], pulse = 0;
 
   const update = (events, dt) => {
@@ -31,16 +34,17 @@ export function createHud(scene, { aimOf, touching }) {
     pulse += dt;
   };
 
-  function labels(ctx) {
+  function labels(ctx, cam) {
+    const v = cam.view;
     for (const c of world.cars) {
       if (!c.alive) continue;
       const s = cam.toScreen(c.x, c.y), x = Math.round(s.x);
-      if (s.x > -14 && s.x < VIEW_W + 14 && s.y > -14 && s.y < VIEW_H + 14) {
-        const y = Math.max(c.human ? 12 : 2, Math.round(s.y - 17 * cam.zoom) - 4);
+      if (s.x > v.x - 14 && s.x < v.x + v.w + 14 && s.y > v.y - 14 && s.y < v.y + v.h + 14) {
+        const y = Math.max(v.y + (c.human ? 12 : 2), Math.round(s.y - 17 * cam.zoom) - 4);
         bar(ctx, x - 10, y, 20, 2, c.hp / c.maxHp, hpColor(c));
         if (c.human) drawText(ctx, c.name, x, y - 9, colorOf(c), { align: 'center', shadow: PAL.ink });
       } else if (c.human) {
-        const px = clamp(x, 10, VIEW_W - 10), py = clamp(Math.round(s.y), 18, VIEW_H - 8);
+        const px = clamp(x, v.x + 10, v.x + v.w - 10), py = clamp(Math.round(s.y), v.y + 18, v.y + v.h - 8);
         ctx.fillStyle = PAL.ink; ctx.fillRect(px - 4, py - 4, 9, 9);
         ctx.fillStyle = colorOf(c); ctx.fillRect(px - 3, py - 3, 7, 7);
         drawText(ctx, c.name, px, py - 13, colorOf(c), { align: 'center', shadow: PAL.ink });
@@ -50,25 +54,43 @@ export function createHud(scene, { aimOf, touching }) {
   }
 
   /** Стрелка к аирдропу у края экрана */
-  function dropArrow(ctx) {
+  function dropArrow(ctx, cam) {
     const d = world.airdrop;
     if (!d || (d.landed && !world.crates.some(c => c.id === d.crate))) return;
     const s = cam.toScreen(d.x, d.y);
-    if (s.x > 0 && s.x < VIEW_W && s.y > 0 && s.y < VIEW_H) return;
-    const x = clamp(s.x, 34, VIEW_W - 34), y = clamp(s.y, 50, VIEW_H - 50);
+    const v = cam.view;
+    if (s.x > v.x && s.x < v.x + v.w && s.y > v.y && s.y < v.y + v.h) return;
+    const x = clamp(s.x, v.x + 34, v.x + v.w - 34), y = clamp(s.y, v.y + 50, v.y + v.h - 20);
     if (blink(3)) drawText(ctx, t('drop'), x, y, PAL.yellow, { align: 'center', shadow: PAL.ink });
   }
 
   /** Под панелью может оказаться машина — тогда панель просвечивает */
-  const covers = (x, y) => world.cars.some(c => {
-    if (!c.alive) return false;
-    const s = cam.toScreen(c.x, c.y);
-    return s.x > x - 10 && s.x < x + PW + 10 && s.y > y - 10 && s.y < y + PH + 16;
+  const covers = (x, y, w, h) => views.list.some(cam => {
+    const v = cam.view;
+    if (x + w < v.x || x > v.x + v.w || y + h < v.y || y > v.y + v.h) return false;
+    return world.cars.some(c => {
+      if (!c.alive) return false;
+      const s = cam.toScreen(c.x, c.y);
+      return s.x > x - 10 && s.x < x + w + 10 && s.y > y - 10 && s.y < y + h + 16;
+    });
   });
+
+  function smallPanel(ctx, c, [x, y]) {
+    const col = colorOf(c);
+    ctx.globalAlpha = covers(x, y, SW, SH) ? 0.45 : 1;
+    ctx.fillStyle = 'rgba(13,11,20,0.78)'; ctx.fillRect(x, y, SW, SH);
+    ctx.fillStyle = col; ctx.fillRect(x, y, SW, 1);
+    drawText(ctx, c.name, x + 3, y + 3, col);
+    if (!c.alive) { drawText(ctx, t(world.drones.some(o => o.owner === c.id) ? 'drone' : 'wrecked'), x + 3, y + 13, PAL.grey); return; }
+    ctx.drawImage(gunIcon(c.weapon), x + 20, y + 3);
+    if (c.ammo !== Infinity) drawText(ctx, c.ammo, x + SW - 3, y + 3, PAL.white, { align: 'right' });
+    bar(ctx, x + 3, y + 13, SW - 6, 3, c.hp / c.maxHp, hpColor(c));
+    bar(ctx, x + 3, y + 18, SW - 6, 1, c.nitro, PAL.cyan);
+  }
 
   function panel(ctx, c, [x, y]) {
     const col = colorOf(c);
-    ctx.globalAlpha = covers(x, y) ? 0.45 : 1;
+    ctx.globalAlpha = covers(x, y, PW, PH) ? 0.45 : 1;
     ctx.fillStyle = 'rgba(13,11,20,0.78)'; ctx.fillRect(x, y, PW, PH);
     ctx.fillStyle = col; ctx.fillRect(x, y, PW, 1); ctx.fillRect(x, y, 1, PH);
     drawText(ctx, c.name, x + 4, y + 4, col);
@@ -103,7 +125,7 @@ export function createHud(scene, { aimOf, touching }) {
   }
 
   function killFeed(ctx, humans) {
-    let y = humans > 1 ? PH + 12 : 8;
+    let y = humans > 1 ? (humans > 4 ? SH : PH) + 12 : 8;
     for (const f of feed) {
       const v = world.cars[f.car], k = f.by >= 0 ? world.cars[f.by] : null;
       const parts = k ? [[k.name, colorOf(k)], [' × ', PAL.grey], [v.name, colorOf(v)]] : [[v.name, colorOf(v)], [' ' + t('c_' + f.cause), PAL.silver]];
@@ -125,9 +147,11 @@ export function createHud(scene, { aimOf, touching }) {
 
   const draw = (ctx, round) => {
     const humans = world.cars.filter(c => c.human);
-    labels(ctx);
-    dropArrow(ctx);
-    humans.forEach(c => { panel(ctx, c, CORNERS[c.player]); ctx.globalAlpha = 1; });
+    for (const cam of views.list) cam.clip(ctx, () => { labels(ctx, cam); dropArrow(ctx, cam); });
+    humans.forEach(c => {
+      if (humans.length > 4) smallPanel(ctx, c, SMALL[c.player]); else panel(ctx, c, CORNERS[c.player]);
+      ctx.globalAlpha = 1;
+    });
     center(ctx, round);
     killFeed(ctx, humans.length);
     if (world.phase === 'play' && humans.length && !humans.some(c => c.alive)) drawText(ctx, t('spectate'), VIEW_W / 2, VIEW_H - 12, blink(1) ? PAL.white : PAL.silver, { align: 'center', shadow: PAL.ink });

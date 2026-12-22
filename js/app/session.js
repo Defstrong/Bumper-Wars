@@ -1,6 +1,7 @@
 import { CAR_IDS } from '../content/cars.js';
 import { MAPS, MAP_IDS } from '../content/maps/index.js';
 import { BOT_NAMES } from '../content/names.js';
+import { MAX_SPLIT } from '../render/views.js';
 import { createWorld, stepWorld } from '../sim/world.js';
 
 const COLORS = 12;
@@ -30,7 +31,7 @@ export function createLocalSession(cfg) {
 
   session.nextRound = () => {
     session.round++;
-    session.world = createWorld({ map: MAPS[nextMap()], slots, seed: Math.floor(Math.random() * 2 ** 31), botLevel: cfg.level, drones: cfg.drones, sharedView: cfg.players.length > 1 });
+    session.world = createWorld({ map: MAPS[nextMap()], slots, seed: Math.floor(Math.random() * 2 ** 31), botLevel: cfg.level, drones: cfg.drones, sharedView: cfg.players.length > MAX_SPLIT });
   };
   session.step = (commands, dt) => {
     const events = stepWorld(session.world, commands, dt);

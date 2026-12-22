@@ -2,6 +2,8 @@ import { createAudio } from '../audio/index.js';
 import { createInput } from '../input/devices.js';
 import { VIEW_H, VIEW_W } from '../render/camera.js';
 import { drawCrosshair } from '../render/hud.js';
+import { MAX_CARS } from '../content/cars.js';
+import { clamp } from '../sim/math.js';
 import { setLang } from '../ui/i18n/index.js';
 import { controlsScreen } from '../ui/screens/controls.js';
 import { lobbyScreen } from '../ui/screens/lobby.js';
@@ -9,7 +11,9 @@ import { matchScreen } from '../ui/screens/match.js';
 import { settingsScreen } from '../ui/screens/settings.js';
 import { setupScreen } from '../ui/screens/setup.js';
 import { stopDemo, titleScreen } from '../ui/screens/title.js';
+import { createLobby } from './lobby.js';
 import { startLoop } from './loop.js';
+import { createPhones } from './phones.js';
 import { createLocalSession } from './session.js';
 import { loadSettings, saveSettings } from './settings.js';
 
@@ -26,7 +30,7 @@ setLang(settings.lang);
 
 const app = {
   settings, input: createInput(canvas), audio: createAudio(settings),
-  lobby: { players: [] }, session: null, screen: null,
+  lobby: null, session: null, screen: null,
   saveSettings: () => saveSettings(settings),
   go(name) {
     app.input.endFrame(); // нажатие, открывшее экран, не должно сработать в нём ещё раз
@@ -37,7 +41,13 @@ const app = {
   startMatch() {
     app.audio.stopLoops();
     stopDemo();
-    app.session = createLocalSession({ ...settings.match, players: app.lobby.players });
+    app.screen = null; // матч окончен: отключённых можно убрать, новые телефоны войдут в следующий
+    app.lobby.prune();
+    const { players } = app.lobby, m = settings.match;
+    if (!players.length) { app.go('lobby'); return; }
+    for (const p of players) p.auto = false;
+    const bots = clamp(m.bots, players.length > 1 ? 0 : 1, MAX_CARS - players.length);
+    app.session = createLocalSession({ ...m, bots, players: players.map(p => ({ ...p })) });
     app.go('match');
     if (app.input.active === 'touch') enterPhoneMode();
   },
@@ -47,6 +57,9 @@ const app = {
     if (done) done.catch(() => {});
   },
 };
+
+app.lobby = createLobby(app);
+app.phones = app.input.remote = createPhones(app);
 
 // Адресная строка съедает треть экрана телефона. На iPhone этих методов нет, там игра идёт в обычном окне.
 function enterPhoneMode() {
@@ -76,6 +89,7 @@ startLoop({
     if (screen.rawUpdate) screen.rawUpdate(input, dt);
     else screen.update(input.menu(dt), dt);
     input.endFrame();
+    app.phones.tick(dt);
   },
   step: dt => { if (app.screen.step) app.screen.step(dt); },
   render(dt) {

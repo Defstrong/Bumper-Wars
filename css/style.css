@@ -36,3 +36,23 @@ canvas {
 @media (orientation: portrait) and (pointer: coarse) {
   #rotate { display: flex; }
 }
+
+#code {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+  color: #f7d34a;
+  font: bold 18px/1.4 monospace;
+}
+
+#code input, #code button {
+  padding: 8px;
+  border: 2px solid #f7d34a;
+  background: #181424;
+  color: #fff;
+  font: bold 28px monospace;
+  text-align: center;
+  text-transform: uppercase;
+  user-select: text;
+  -webkit-user-select: text;
+}

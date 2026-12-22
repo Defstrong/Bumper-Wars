@@ -16,20 +16,23 @@ const RESULT_TIME = 5;
 export function matchScreen(app) {
   const { session, input, audio, settings } = app;
   const device = {}; // id машины → устройство игрока
+  const absent = new Set(); // отключились, но остальные решили играть дальше
   let scene, hud, paused = false, lost = null, overT = 0, view = 'main', events = [];
 
-  const cursor = () => ({ ...scene.cam.toWorld(input.mouse.x, input.mouse.y), down: input.mouse.down });
   const mouseCar = () => session.world.cars.find(c => device[c.id] === 'kb1');
+  const cursor = () => { const c = mouseCar(); return { ...scene.views.of(c ? c.id : -1).toWorld(input.mouse.x, input.mouse.y), down: input.mouse.down }; };
+  const solo = session.slots.filter(s => s.human).length === 1;
 
   const touchCar = () => session.world.cars.find(c => device[c.id] === 'touch');
   const resultsShown = () => session.world.phase === 'over' && overT > 1;
 
   // Один игрок может на ходу сменить мышь на геймпад или сенсор: спорить за машину не с кем
   function followActive() {
-    const players = app.lobby.players;
-    if (players.length !== 1 || !input.active) return;
+    if (!solo || !input.active) return;
     const id = session.slots.findIndex(s => s.human);
-    device[id] = players[0].device = input.active;
+    // телефон на связи управляет один: клик мышью в меню не должен отобрать у него машину
+    if (device[id].startsWith('net:') && input.connected(device[id])) return;
+    device[id] = app.lobby.players[session.slots[id].player].device = input.active;
   }
 
   function openRound() {
@@ -37,15 +40,17 @@ export function matchScreen(app) {
     hud = createHud(scene, { aimOf: () => { const c = mouseCar(); return !paused && session.world.phase !== 'over' && c && c.alive ? input.mouse : null; }, touching: () => !!touchCar() });
     session.slots.forEach((s, i) => { if (s.human) device[i] = app.lobby.players[s.player].device; });
     overT = 0;
-    scene.cam.update(0, watched(), true);
+    scene.views.update(0, watched(), true);
   }
 
-  /** Камера держит живых людей, затем их дроны, а без них — всех, кто остался */
+  /** Кого показывать: машину каждого игрока или его дрон, а без них — всех, кто остался */
   function watched() {
-    const w = session.world, humans = w.cars.filter(c => c.human && c.alive);
-    if (humans.length) return humans;
-    if (w.drones.length && w.phase === 'play') return w.drones;
-    return w.cars.filter(c => c.alive);
+    const w = session.world, list = [];
+    for (const c of w.cars) {
+      const o = c.alive ? c : w.drones.find(d => d.owner === c.id);
+      if (c.human && o) list.push({ key: c.id, x: o.x, y: o.y });
+    }
+    return list.length ? list : w.cars.filter(c => c.alive).map(c => ({ key: -1, x: c.x, y: c.y }));
   }
 
   const setPause = v => { paused = v; view = 'main'; if (v) audio.engines(session.world, true); };
@@ -68,12 +73,17 @@ export function matchScreen(app) {
     items: [{ label: () => t('rematch'), ok: () => app.startMatch() }, { label: () => t('to_menu'), ok: quit }],
   });
 
-  function watchPads() {
-    const gone = session.slots.find((s, i) => s.human && device[i].startsWith('pad') && !input.pad(+device[i].slice(3)));
-    if (gone && !lost && !(app.lobby.players.length === 1 && input.active !== device[session.slots.indexOf(gone)])) { lost = gone; setPause(true); }
+  function watchDevices() {
+    session.slots.forEach((s, i) => { if (absent.has(i) && input.connected(device[i])) absent.delete(i); });
+    const gone = session.slots.find((s, i) => s.human && !input.connected(device[i]) && !absent.has(i));
+    if (gone && !lost) {
+      lost = gone;
+      if (solo && device[session.slots.indexOf(gone)].startsWith('net:')) input.active = null; // ждём нового нажатия, а не старого клика
+      setPause(true);
+    }
     if (!lost) return;
     const id = session.slots.indexOf(lost), players = app.lobby.players;
-    if (!device[id].startsWith('pad') || input.pad(+device[id].slice(3))) { lost = null; return; }
+    if (input.connected(device[id])) { lost = null; return; }
     // другой геймпад, никем не занятый, можно взять вместо отключённого
     const spare = input.pads().find(p => input.padAny(p.index) && !players.some(q => q.device === 'pad' + p.index));
     if (spare) { device[id] = players[lost.player].device = 'pad' + spare.index; lost = null; }
@@ -112,12 +122,17 @@ export function matchScreen(app) {
     },
     rawUpdate(inp, dt) {
       followActive();
-      watchPads();
+      watchDevices();
       inp.touch.play(!!touchCar() && !paused && !resultsShown());
       const w = session.world, menu = inp.menu(dt), pausePressed = inp.hit('Escape', 'KeyP') || inp.anyPadHit(9) || inp.touch.pauseHit;
       if (inp.blurred && !paused && w.phase !== 'over') setPause(true);
       if (paused) {
-        if (lost) { if (inp.hit('Escape') || (inp.mouse.clicked && inp.mouse.y > 156)) quit(); return; }
+        if (lost) {
+          const y = inp.mouse.clicked ? inp.mouse.y : 0;
+          if (inp.hit('Escape') || y > 168) quit();
+          else if (inp.hit('Enter') || y > 146) { absent.add(session.slots.indexOf(lost)); lost = null; setPause(false); }
+          return;
+        }
         if (view === 'main') { if (pausePressed || menu.back) setPause(false); else pauseList.update(menu); }
         else if (menu.back || (view === 'controls' && (menu.ok || menu.mouse.clicked))) view = 'main';
         else if (view === 'settings') settingsList.update(menu);
@@ -133,8 +148,8 @@ export function matchScreen(app) {
       if (pausePressed) setPause(true);
     },
     frame(dt) {
-      if (!paused) scene.cam.update(dt, watched());
-      audio.events(events, scene.cam);
+      if (!paused) scene.views.update(dt, watched());
+      audio.events(events, scene.views.list);
       feedback(events);
       events = [];
       audio.engines(session.world, paused);
@@ -148,6 +163,7 @@ export function matchScreen(app) {
       }
       if (paused) drawPause(ctx);
     },
+    status: () => (paused ? 'pause' : session.world.phase === 'over' ? 'over' : 'play'),
     wantsCursor: () => paused || (session.champion >= 0 && overT > 1),
   };
 
@@ -155,9 +171,10 @@ export function matchScreen(app) {
     dim(ctx, 0.72);
     if (lost) {
       title(ctx, t('paused'), 60);
-      drawText(ctx, t('pad_lost', { p: lost.name }), VIEW_W / 2, 118, PAL.white, { align: 'center' });
-      drawText(ctx, t('pad_lost_hint'), VIEW_W / 2, 136, blink(1.5) ? PAL.yellow : PAL.silver, { align: 'center' });
-      drawText(ctx, `Esc - ${t('quit')}`, VIEW_W / 2, 168, PAL.grey, { align: 'center' });
+      drawText(ctx, t('device_lost', { p: lost.name }), VIEW_W / 2, 118, PAL.white, { align: 'center' });
+      drawText(ctx, t('device_lost_hint'), VIEW_W / 2, 136, blink(1.5) ? PAL.yellow : PAL.silver, { align: 'center' });
+      drawText(ctx, `Enter - ${t('play_without')}`, VIEW_W / 2, 154, PAL.silver, { align: 'center' });
+      drawText(ctx, `Esc - ${t('quit')}`, VIEW_W / 2, 176, PAL.grey, { align: 'center' });
     } else if (view === 'controls') { title(ctx, t('controls'), 14); drawControls(ctx, 56, input.active === 'touch'); }
     else if (view === 'settings') { title(ctx, t('settings'), 18); panel(ctx, VIEW_W / 2 - 150, 52, 300, 188); settingsList.draw(ctx); }
     else { title(ctx, t('paused'), 60); pauseList.draw(ctx); }

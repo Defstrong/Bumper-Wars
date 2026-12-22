@@ -16,7 +16,7 @@ function createDemo(settings) {
     world = createWorld({ map: MAPS[MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)]], slots, seed: Math.floor(Math.random() * 1e9), countdown: false });
     scene = createScene(world, { ...settings, shake: false, flashes: false });
     left = 2.5;
-    scene.cam.update(0, [world.cars[0]], true);
+    scene.views.update(0, [world.cars[0]], true);
   };
   restart();
   return {
@@ -24,7 +24,7 @@ function createDemo(settings) {
       scene.update(stepWorld(world, {}, dt), dt);
       if (world.phase === 'over' && (left -= dt) <= 0) restart();
       const star = world.cars.filter(c => c.alive).sort((a, b) => b.damageDealt - a.damageDealt)[0];
-      if (star) scene.cam.update(dt * 0.4, [star]);
+      if (star) scene.views.update(dt * 0.4, [star]);
     },
     draw: ctx => scene.draw(ctx),
   };

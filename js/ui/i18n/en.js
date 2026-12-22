@@ -16,7 +16,7 @@ export default {
   got_repair: 'Repair', got_shield: 'Shield', got_nitro: 'Nitro', got_damage: 'Damage ×2',
   round: 'Round {n}', alive: 'Alive: {n}', zone_in: 'Zone: {n}', zone_closing: 'Zone closing', zone_final: 'Final zone', wrecked: 'Wrecked', drone: 'Drone', drone_ready: 'Bomb ready', charging: 'Charging', drop: 'Airdrop', go: 'Fight!',
   c_water: 'Sunk', c_zone: 'Zone', c_crash: 'Crashed', c_truck: 'Truck', c_drop: 'Airdrop', c_fire: 'Burned', c_hit: 'Blast', c_ram: 'Rammed',
-  paused: 'Paused', pad_lost: 'Gamepad of {p} disconnected', pad_lost_hint: 'Reconnect it or press a button on another',
+  paused: 'Paused', device_lost: '{p}: controller disconnected', device_lost_hint: 'Reconnect it or take another one',
   wins_round: '{p} takes the round!', wins_match: '{p} wins the match!', draw: 'Draw - once more!', t_wins: 'Wins', t_kills: 'Kills', t_damage: 'Damage', next_round: 'Next: {n}',
   spectate: 'Hold nitro to speed up',
   h_drive: 'Drive', h_aim: 'Gun', h_fire: 'Fire', h_nitro: 'Nitro', h_brake: 'Handbrake', h_reverse: 'Reverse', h_pause: 'Pause',
@@ -26,4 +26,6 @@ export default {
   kp_drive: 'Left stick', kp_aim: 'Right stick', kp_fire: 'R2 / R1', kp_nitro: '× / L1', kp_brake: '○', kp_reverse: 'L2', kp_pause: 'Options',
   tip_1: 'Handbrake drifting charges nitro.', tip_2: 'Crates hold guns, repairs, shields. Gold crate - boosted gun.', tip_3: 'Tires, trees and barriers break from rams and blasts.',
   ts_drive: 'Left half: drag a finger', ts_aim: 'Right half: drag a finger', ts_fire: 'Hold on the right, aims itself', ts_nitro: 'Blue button', ts_brake: 'Orange button', ts_reverse: 'Drag backwards', ts_pause: 'Button at the top right',
+  play_without: 'play without them', dev_net: 'Phone', phone_join: 'Phone: scan me', phone_keys: 'Or Space, /, ×',
+  pad_connecting: 'Connecting...', pad_gone: 'Room closed. Scan the code again', pad_full: 'No free seats. Tap to retry', pad_color: 'Change color', pad_ready: 'Wait for the start on the big screen', pad_wait: 'Match in progress. You join the next one', pad_over: 'Look at the big screen', pad_drone: 'Right finger - bomb',
 };
